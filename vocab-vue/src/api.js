@@ -1,0 +1,75 @@
+import axios from 'axios'
+import { toast } from './toast'
+import { t, localizeServerMessage } from './i18n'
+
+const TOKEN_KEY = 'vocab-token'
+
+// The auth store registers a logout callback here so api.js stays decoupled from the store.
+let onUnauthorized = () => {}
+export function setUnauthorizedHandler(fn) { onUnauthorized = fn }
+
+// In dev, Vite proxies /api -> http://localhost:8040 (see vite.config.js).
+// In a packaged app (Capacitor) set VITE_API_BASE to a reachable backend URL.
+const http = axios.create({ baseURL: import.meta.env.VITE_API_BASE || '/api' })
+
+http.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+http.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const res = error.response
+    const url = (error.config && error.config.url) || ''
+    const isAuthCall = url.includes('/auth/')
+
+    if (res && res.status === 401 && !isAuthCall) {
+      onUnauthorized()
+      toast.error(t('err.session'))
+      return Promise.reject(error)
+    }
+
+    let msg
+    if (!res) msg = t('err.network')
+    else if (res.status >= 500) msg = t('err.server')
+    else msg = localizeServerMessage(res.data && res.data.message) || t('err.generic', { status: res.status })
+    toast.error(msg)
+    return Promise.reject(error)
+  }
+)
+
+export default {
+  // ---- auth ----
+  register(name, password) { return http.post('/auth/register', { name, password }).then(r => r.data) },
+  login(name, password) { return http.post('/auth/login', { name, password }).then(r => r.data) },
+  me() { return http.get('/auth/me').then(r => r.data) },
+
+  // ---- wordbooks ----
+  listWordbooks() { return http.get('/wordbooks').then(r => r.data) },
+  createWordbook(book) { return http.post('/wordbooks', book).then(r => r.data) },
+  updateWordbook(id, book) { return http.put(`/wordbooks/${id}`, book).then(r => r.data) },
+  deleteWordbook(id) { return http.delete(`/wordbooks/${id}`) },
+
+  // ---- dictionary (ECDICT) ----
+  lookup(term) { return http.get('/dict/lookup', { params: { term } }).then(r => r.data) },
+  createPreset(req) { return http.post('/wordbooks/preset', req).then(r => r.data) },
+
+  // ---- stats & settings ----
+  stats() { return http.get('/stats').then(r => r.data) },
+  getSettings() { return http.get('/settings').then(r => r.data) },
+  saveSettings(s) { return http.put('/settings', s).then(r => r.data) },
+
+  // ---- words ----
+  listWords(wordbookId) { return http.get('/words', { params: { wordbookId } }).then(r => r.data) },
+  getWord(id) { return http.get(`/words/${id}`).then(r => r.data) },
+  createWord(word) { return http.post('/words', word).then(r => r.data) },
+  updateWord(id, word) { return http.put(`/words/${id}`, word).then(r => r.data) },
+  deleteWord(id) { return http.delete(`/words/${id}`) },
+
+  // ---- review (SRS) ----
+  due(wordbookId, limit) { return http.get('/review/due', { params: { wordbookId, limit } }).then(r => r.data) },
+  quiz(params) { return http.get('/review/quiz', { params }).then(r => r.data) },
+  grade(id, grade) { return http.post(`/review/${id}`, null, { params: { grade } }).then(r => r.data) }
+}
