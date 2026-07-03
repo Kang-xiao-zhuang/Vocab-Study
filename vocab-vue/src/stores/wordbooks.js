@@ -17,9 +17,9 @@ export const useWordbooksStore = defineStore('wordbooks', {
         this.books = await api.listWordbooks()
       } catch (e) { /* handled by interceptor */ }
     },
-    async add({ name, color }) {
+    async add({ name, color, dailyTarget }) {
       try {
-        await api.createWordbook({ name, color })
+        await api.createWordbook({ name, color, dailyTarget })
         await this.load()
       } catch (e) { /* handled by interceptor */ }
     },

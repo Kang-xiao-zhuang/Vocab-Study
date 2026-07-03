@@ -1,5 +1,6 @@
 package com.vocab.controller;
 
+import com.vocab.dto.BatchWordsRequest;
 import com.vocab.entity.Word;
 import com.vocab.security.SecurityUtil;
 import com.vocab.service.WordService;
@@ -40,6 +41,13 @@ public class WordController {
     @PostMapping
     public Word create(@RequestBody Word body) {
         return service.create(body, SecurityUtil.currentUserId());
+    }
+
+    /** Add many words at once (e.g. a root family). Returns { added }. */
+    @PostMapping("/batch")
+    public java.util.Map<String, Integer> batch(@RequestBody BatchWordsRequest req) {
+        int added = service.createBatch(req.getWordbookId(), req.getWords(), SecurityUtil.currentUserId());
+        return java.util.Collections.singletonMap("added", added);
     }
 
     @PutMapping("/{id}")

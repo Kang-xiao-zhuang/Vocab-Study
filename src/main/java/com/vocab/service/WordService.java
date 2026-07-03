@@ -62,6 +62,40 @@ public class WordService {
         return w;
     }
 
+    /** Add many words to a book at once (root/affix family → SRS). Returns how many were added. */
+    public int createBatch(Long wordbookId, List<Word> items, Long userId) {
+        if (wordbookId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "wordbookId is required");
+        }
+        wordbookService.requireOwned(wordbookId, userId);
+        if (items == null || items.isEmpty()) return 0;
+        LocalDate today = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+        int n = 0;
+        for (Word in : items) {
+            String term = in.getTerm() == null ? "" : in.getTerm().trim();
+            if (term.isEmpty()) continue;
+            Word w = new Word();
+            w.setUserId(userId);
+            w.setWordbookId(wordbookId);
+            w.setTerm(term);
+            w.setPhonetic(trimOrNull(in.getPhonetic()));
+            w.setMeaning(trimOrNull(in.getMeaning()));
+            w.setExample(trimOrNull(in.getExample()));
+            w.setTags(trimOrNull(in.getTags()));
+            w.setReps(0);
+            w.setIntervalDays(0);
+            w.setEase(DEFAULT_EASE);
+            w.setWrong(0);
+            w.setWrongCount(0);
+            w.setDueDate(today);
+            w.setCreatedAt(now);
+            wordMapper.insert(w);
+            n++;
+        }
+        return n;
+    }
+
     public Word update(Long id, Word input, Long userId) {
         Word existing = requireOwned(id, userId);
         if (input.getTerm() != null && !input.getTerm().trim().isEmpty()) {

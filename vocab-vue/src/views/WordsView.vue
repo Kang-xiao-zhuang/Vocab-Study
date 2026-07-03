@@ -6,10 +6,13 @@
       <button class="add-btn" @click="openAdd" :aria-label="$t('word.add')">＋</button>
     </div>
 
-    <div v-if="store.words.length === 0" class="empty">{{ $t('word.none') }}</div>
+    <div v-if="loading" class="sk-wrap">
+      <div v-for="i in 8" :key="i" class="skeleton sk-card"></div>
+    </div>
+    <div v-else-if="store.words.length === 0" class="empty">{{ $t('word.none') }}</div>
 
-    <ul class="word-list">
-      <li v-for="w in store.words" :key="w.id" class="card word-item">
+    <ul v-else class="word-list">
+      <li v-for="w in shownWords" :key="w.id" class="card word-item">
         <div class="w-main" @click="$router.push({ name: 'word', params: { id: w.id } })">
           <div class="w-term-row">
             <span class="w-term">{{ w.term }}</span>
@@ -24,6 +27,10 @@
         <button class="del" @click="confirmDelete(w)" :aria-label="'Delete ' + w.term">🗑</button>
       </li>
     </ul>
+
+    <button v-if="store.words.length > limit" class="load-more" @click="limit += 80">
+      {{ $t('word.loadMore', { n: store.words.length - limit }) }}
+    </button>
 
     <BottomSheet :visible="showSheet" :title="editingId ? $t('word.edit') : $t('word.add')" @close="showSheet = false">
       <div class="field">
@@ -74,14 +81,15 @@ export default {
     return { store: useWordsStore(), books: useWordbooksStore() }
   },
   data() {
-    return { showSheet: false, editingId: null, looking: false, form: blank() }
+    return { showSheet: false, editingId: null, looking: false, form: blank(), limit: 80, loading: true }
   },
   computed: {
     bookId() { return Number(this.$route.params.id) },
     bookName() {
       const b = this.books.byId(this.bookId)
       return b ? b.name : ''
-    }
+    },
+    shownWords() { return this.store.words.slice(0, this.limit) }
   },
   methods: {
     tagList(tags) { return (tags || '').split(',').map(s => s.trim()).filter(Boolean) },
@@ -161,6 +169,11 @@ export default {
 .w-example { font-size: 13px; color: var(--muted); margin-top: 3px; font-style: italic; }
 .w-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .w-tag { font-size: 11px; background: var(--input); color: var(--muted); border-radius: 999px; padding: 2px 8px; }
+.load-more {
+  width: 100%; margin-top: 10px; padding: 12px; border: 1px solid var(--border); background: var(--input);
+  color: var(--muted); border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.load-more:hover { border-color: var(--primary); color: var(--primary); }
 .del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 4px 6px; border-radius: 8px; flex-shrink: 0; }
 .del:hover { background: var(--input); color: var(--expense); }
 

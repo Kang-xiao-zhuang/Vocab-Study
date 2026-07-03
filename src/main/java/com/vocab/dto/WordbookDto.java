@@ -16,6 +16,7 @@ public class WordbookDto {
     private Long userId;
     private String name;
     private String color;
+    private Integer dailyTarget;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdAt;
@@ -26,13 +27,18 @@ public class WordbookDto {
     /** Words due for review today (dueDate <= today). */
     private long due;
 
-    public WordbookDto(Wordbook w, long total, long due) {
+    /** Words already studied at least once (for the plan's remaining estimate). */
+    private long learned;
+
+    public WordbookDto(Wordbook w, long total, long due, long learned) {
         this.id = w.getId();
         this.userId = w.getUserId();
         this.name = w.getName();
         this.color = w.getColor();
+        this.dailyTarget = w.getDailyTarget();
         this.createdAt = w.getCreatedAt();
         this.total = total;
         this.due = due;
+        this.learned = learned;
     }
 }

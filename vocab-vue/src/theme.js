@@ -3,17 +3,16 @@ import { reactive } from 'vue'
 const KEY = 'vocab-theme'
 
 export const themes = [
-  { key: 'dark', name: 'Dark', icon: '🌙' },
   { key: 'light', name: 'Light', icon: '☀️' },
-  { key: 'duotone', name: 'Duotone', icon: '🎨' },
-  { key: 'ocean', name: 'Ocean', icon: '🌊' },
-  { key: 'forest', name: 'Forest', icon: '🌲' },
-  { key: 'sunset', name: 'Sunset', icon: '🌅' },
-  { key: 'rose', name: 'Rose', icon: '🌸' },
-  { key: 'slate', name: 'Slate', icon: '🪨' }
+  { key: 'dark', name: 'Dark', icon: '🌙' }
 ]
 
-export const themeState = reactive({ key: localStorage.getItem(KEY) || 'dark' })
+function initialKey() {
+  const saved = localStorage.getItem(KEY)
+  return saved === 'dark' || saved === 'light' ? saved : 'light'
+}
+
+export const themeState = reactive({ key: initialKey() })
 
 function apply() {
   document.documentElement.setAttribute('data-theme', themeState.key)

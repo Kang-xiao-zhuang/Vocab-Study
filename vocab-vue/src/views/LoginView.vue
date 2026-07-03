@@ -46,7 +46,7 @@ export default {
       try {
         if (this.mode === 'register') await this.auth.register(name, this.password)
         else await this.auth.login(name, this.password)
-        this.$router.push({ name: 'books' })
+        this.$router.push({ name: 'today' })
       } catch (e) {
         // interceptor showed the error toast
       } finally {

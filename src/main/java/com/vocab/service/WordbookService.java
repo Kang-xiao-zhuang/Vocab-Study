@@ -42,7 +42,10 @@ public class WordbookService {
             long due = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
                     .eq(Word::getWordbookId, b.getId())
                     .le(Word::getDueDate, today));
-            out.add(new WordbookDto(b, total, due));
+            long learned = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
+                    .eq(Word::getWordbookId, b.getId())
+                    .isNotNull(Word::getLastReviewedAt));
+            out.add(new WordbookDto(b, total, due, learned));
         }
         return out;
     }
@@ -57,9 +60,10 @@ public class WordbookService {
         book.setName(name);
         book.setColor(input.getColor() == null || input.getColor().trim().isEmpty()
                 ? DEFAULT_COLOR : input.getColor().trim());
+        book.setDailyTarget(input.getDailyTarget() == null ? 0 : Math.max(0, Math.min(input.getDailyTarget(), 500)));
         book.setCreatedAt(LocalDateTime.now());
         wordbookMapper.insert(book);
-        return new WordbookDto(book, 0, 0);
+        return new WordbookDto(book, 0, 0, 0);
     }
 
     public WordbookDto update(Long id, Wordbook input, Long userId) {
@@ -70,15 +74,20 @@ public class WordbookService {
         if (input.getColor() != null && !input.getColor().trim().isEmpty()) {
             existing.setColor(input.getColor().trim());
         }
+        if (input.getDailyTarget() != null) {
+            existing.setDailyTarget(Math.max(0, Math.min(input.getDailyTarget(), 500)));
+        }
         wordbookMapper.updateById(existing);
         long total = wordMapper.selectCount(new LambdaQueryWrapper<Word>().eq(Word::getWordbookId, id));
         long due = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
                 .eq(Word::getWordbookId, id).le(Word::getDueDate, LocalDate.now()));
-        return new WordbookDto(existing, total, due);
+        long learned = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
+                .eq(Word::getWordbookId, id).isNotNull(Word::getLastReviewedAt));
+        return new WordbookDto(existing, total, due, learned);
     }
 
     /** Create a wordbook pre-filled with words from the ECDICT dictionary for an exam tag. */
-    public WordbookDto createPreset(String tag, String name, int limit, String color, Long userId) {
+    public WordbookDto createPreset(String tag, String name, int limit, String color, Integer dailyTarget, Long userId) {
         List<DictEntry> entries = dictService.byTag(tag, limit);
         if (entries.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -88,6 +97,7 @@ public class WordbookService {
         book.setUserId(userId);
         book.setName(name == null || name.trim().isEmpty() ? tag.toUpperCase() : name.trim());
         book.setColor(color == null || color.trim().isEmpty() ? DEFAULT_COLOR : color.trim());
+        book.setDailyTarget(dailyTarget == null ? 0 : Math.max(0, Math.min(dailyTarget, 500)));
         book.setCreatedAt(LocalDateTime.now());
         wordbookMapper.insert(book);
 
@@ -108,7 +118,7 @@ public class WordbookService {
             w.setCreatedAt(now);
             wordMapper.insert(w);
         }
-        return new WordbookDto(book, entries.size(), entries.size());
+        return new WordbookDto(book, entries.size(), entries.size(), 0);
     }
 
     public void delete(Long id, Long userId) {

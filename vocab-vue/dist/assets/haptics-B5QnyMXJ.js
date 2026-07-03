@@ -1,0 +1,1 @@
+function e(e=12){try{navigator.vibrate&&navigator.vibrate(e)}catch{}}function t(e){try{navigator.vibrate&&navigator.vibrate(e)}catch{}}export{e as n,t};

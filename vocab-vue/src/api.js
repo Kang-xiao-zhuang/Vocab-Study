@@ -56,6 +56,12 @@ export default {
   lookup(term) { return http.get('/dict/lookup', { params: { term } }).then(r => r.data) },
   createPreset(req) { return http.post('/wordbooks/preset', req).then(r => r.data) },
 
+  // ---- roots (词根家族) ----
+  listRoots() { return http.get('/roots').then(r => r.data) },
+  getRoot(id) { return http.get(`/roots/${id}`).then(r => r.data) },
+  listAffixes() { return http.get('/roots/affixes').then(r => r.data) },
+  getAffix(id) { return http.get(`/roots/affix/${id}`).then(r => r.data) },
+
   // ---- stats & settings ----
   stats() { return http.get('/stats').then(r => r.data) },
   getSettings() { return http.get('/settings').then(r => r.data) },
@@ -65,6 +71,7 @@ export default {
   listWords(wordbookId) { return http.get('/words', { params: { wordbookId } }).then(r => r.data) },
   getWord(id) { return http.get(`/words/${id}`).then(r => r.data) },
   createWord(word) { return http.post('/words', word).then(r => r.data) },
+  createWords(wordbookId, words) { return http.post('/words/batch', { wordbookId, words }).then(r => r.data) },
   updateWord(id, word) { return http.put(`/words/${id}`, word).then(r => r.data) },
   deleteWord(id) { return http.delete(`/words/${id}`) },
 

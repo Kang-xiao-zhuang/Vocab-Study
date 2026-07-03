@@ -37,14 +37,17 @@ CREATE TABLE IF NOT EXISTS review_log (
 
 -- Decks / word lists.
 CREATE TABLE IF NOT EXISTS wordbook (
-  id         BIGINT      NOT NULL AUTO_INCREMENT,
-  user_id    BIGINT,
-  name       VARCHAR(64) NOT NULL,
-  color      VARCHAR(16),
-  created_at DATETIME,
+  id           BIGINT      NOT NULL AUTO_INCREMENT,
+  user_id      BIGINT,
+  name         VARCHAR(64) NOT NULL,
+  color        VARCHAR(16),
+  daily_target INT         NOT NULL DEFAULT 0,   -- study plan: new words/day (0 = none)
+  created_at   DATETIME,
   PRIMARY KEY (id),
   KEY idx_wordbook_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Existing wordbook table: add the plan column with:
+--   ALTER TABLE wordbook ADD COLUMN daily_target INT NOT NULL DEFAULT 0;
 
 -- Vocabulary entries + SM-2 spaced-repetition state.
 -- `term` is the headword (avoids `word`/`text` reserved-word issues).

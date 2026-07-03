@@ -40,7 +40,7 @@ public class WordbookController {
     @PostMapping("/preset")
     public WordbookDto preset(@RequestBody PresetRequest req) {
         int limit = req.getLimit() == null ? 300 : req.getLimit();
-        return service.createPreset(req.getTag(), req.getName(), limit, req.getColor(), SecurityUtil.currentUserId());
+        return service.createPreset(req.getTag(), req.getName(), limit, req.getColor(), req.getDailyTarget(), SecurityUtil.currentUserId());
     }
 
     @PutMapping("/{id}")

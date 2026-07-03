@@ -72,6 +72,7 @@
 
 <script>
 import api from '../api'
+import { tap, buzz } from '../haptics'
 import { useWordbooksStore } from '../stores/wordbooks'
 
 export default {
@@ -156,7 +157,7 @@ export default {
     grade(correct) {
       this.answered = true
       this.lastCorrect = correct
-      if (correct) this.right++
+      if (correct) { this.right++; tap(14) } else { buzz([0, 30, 40, 30]) }
       api.grade(this.current.id, correct ? 'good' : 'again').catch(() => {})
       if (correct) {
         const at = this.i
@@ -211,31 +212,32 @@ export default {
 
 .study-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 4px; }
 .remaining { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-shrink: 0; }
+/* Blank: the word floats on paper — no card, no shadow, just big type. */
 .prompt {
   flex: 1; min-height: 0;
-  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-  box-shadow: var(--shadow); padding: 20px; text-align: center; margin-bottom: 12px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px; text-align: center; margin-bottom: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
 }
-.p-term { font-size: 32px; font-weight: 800; }
-.p-phon { font-size: 15px; color: var(--muted); }
-.p-meaning { font-size: 22px; font-weight: 700; line-height: 1.5; }
+.p-term { font-size: clamp(40px, 12vw, 56px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.p-phon { font-family: var(--mono, ui-monospace); font-size: 14px; color: var(--muted); }
+.p-meaning { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
 .p-answer { font-size: 20px; font-weight: 800; color: var(--income); margin-top: 8px; display: flex; align-items: center; gap: 8px; }
 .speak-btn { margin-top: 6px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 20px; cursor: pointer; }
 .speak-btn:hover { border-color: var(--primary); }
 .speak-inline { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 15px; cursor: pointer; }
 
-.options-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
+.options-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; }
 .option {
-  min-height: 0; padding: 12px 14px; border: 1px solid var(--border); background: var(--card);
-  color: var(--text); border-radius: 14px; font-size: 15px; cursor: pointer; transition: .12s;
+  min-height: 0; padding: 14px; border: 1.5px solid var(--border); background: var(--card);
+  color: var(--text); border-radius: 16px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em;
+  cursor: pointer; transition: border-color .12s, color .12s, transform .1s;
   display: flex; align-items: center; justify-content: center; text-align: center; word-break: break-word; overflow: hidden;
 }
-.option:hover:not(:disabled) { border-color: var(--primary); }
+.option:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); }
 .option:disabled { cursor: default; }
-.option.correct { border-color: var(--income); background: var(--input); color: var(--income); font-weight: 700; }
-.option.wrong { border-color: var(--expense); background: var(--input); color: var(--expense); }
-.option.dim { opacity: .5; }
+.option.correct { border-color: var(--income); color: var(--income); }
+.option.wrong { border-color: var(--expense); color: var(--expense); }
+.option.dim { opacity: .35; }
 
 .spell { display: flex; flex-direction: column; gap: 12px; }
 .spell-input { text-align: center; font-size: 20px; padding: 14px; letter-spacing: .04em; }

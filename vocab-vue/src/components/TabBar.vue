@@ -26,8 +26,10 @@ export default {
     tabs() {
       const due = this.books.totalDue
       return [
+        { to: '/today', icon: '🏠', labelKey: 'nav.today', match: ['today'], badge: 0 },
         { to: '/study', icon: '🎯', labelKey: 'nav.study', match: ['study'], badge: due > 0 ? (due > 99 ? '99+' : due) : 0 },
-        { to: '/books', icon: '📚', labelKey: 'nav.books', match: ['books', 'words'], badge: 0 },
+        { to: '/books', icon: '📚', labelKey: 'nav.books', match: ['books', 'words', 'word'], badge: 0 },
+        { to: '/roots', icon: '🧬', labelKey: 'nav.roots', match: ['roots', 'root', 'affix'], badge: 0 },
         { to: '/me', icon: '👤', labelKey: 'nav.me', match: ['me'], badge: 0 }
       ]
     }

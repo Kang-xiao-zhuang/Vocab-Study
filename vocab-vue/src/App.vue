@@ -10,7 +10,7 @@
 
     <main class="app-content">
       <div v-if="loading && showChrome" class="app-loading"><span class="spinner"></span></div>
-      <router-view v-else />
+      <router-view v-else :key="$route.path" />
     </main>
 
     <TabBar v-if="showChrome" />
