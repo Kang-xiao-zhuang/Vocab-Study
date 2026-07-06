@@ -5,23 +5,34 @@
       <div class="name">{{ auth.user ? auth.user.name : '' }}</div>
     </div>
 
-    <div class="streak-card card">
-      <div class="flame">🔥</div>
-      <div class="streak-n">{{ stats ? stats.streak : 0 }}</div>
-      <div class="streak-l">{{ $t('today.streak') }}</div>
-    </div>
+    <!-- loading skeleton -->
+    <template v-if="!stats">
+      <div class="skeleton sk-streak"></div>
+      <div class="skeleton sk-start"></div>
+      <div class="grid">
+        <div v-for="i in 4" :key="i" class="skeleton sk-cell"></div>
+      </div>
+    </template>
 
-    <button class="start" :class="{ dim: due === 0 }" @click="$router.push('/study')">
-      <span class="start-big">{{ due > 0 ? $t('today.review', { n: due }) : $t('today.allDone') }}</span>
-      <span class="start-sub">{{ due > 0 ? $t('today.start') : $t('today.addMore') }}</span>
-    </button>
+    <template v-else>
+      <div class="streak-card card">
+        <div class="flame">🔥</div>
+        <div class="streak-n">{{ stats.streak }}</div>
+        <div class="streak-l">{{ $t('today.streak') }}</div>
+      </div>
 
-    <div class="grid">
-      <div class="cell card"><b>{{ stats ? stats.todayReviewed : 0 }}</b><span>{{ $t('today.reviewed') }}</span></div>
-      <div class="cell card"><b>{{ accuracy }}%</b><span>{{ $t('today.accuracy') }}</span></div>
-      <div class="cell card"><b>{{ stats ? stats.learned : 0 }}</b><span>{{ $t('me.learned') }}</span></div>
-      <div class="cell card"><b>{{ stats ? stats.mistakes : 0 }}</b><span>{{ $t('me.mistakes') }}</span></div>
-    </div>
+      <button class="start" :class="{ dim: due === 0 }" @click="$router.push('/study')">
+        <span class="start-big">{{ due > 0 ? $t('today.review', { n: due }) : $t('today.allDone') }}</span>
+        <span class="start-sub">{{ due > 0 ? $t('today.start') : $t('today.addMore') }}</span>
+      </button>
+
+      <div class="grid">
+        <div class="cell card"><b>{{ stats.todayReviewed }}</b><span>{{ $t('today.reviewed') }}</span></div>
+        <div class="cell card"><b>{{ accuracy }}%</b><span>{{ $t('today.accuracy') }}</span></div>
+        <div class="cell card"><b>{{ stats.learned }}</b><span>{{ $t('me.learned') }}</span></div>
+        <div class="cell card"><b>{{ stats.mistakes }}</b><span>{{ $t('me.mistakes') }}</span></div>
+      </div>
+    </template>
 
     <div class="quick">
       <button class="q" @click="$router.push('/books')">📚 {{ $t('nav.books') }}</button>
@@ -81,6 +92,10 @@ export default {
 .cell { text-align: center; padding: 14px 8px; }
 .cell b { display: block; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cell span { font-size: 12px; color: var(--muted); }
+
+.sk-streak { height: 78px; }
+.sk-start { height: 90px; border-radius: 18px; }
+.sk-cell { height: 66px; }
 
 .quick { display: flex; gap: 10px; }
 .q {

@@ -64,6 +64,7 @@
 <script>
 import BottomSheet from '../components/BottomSheet.vue'
 import api from '../api'
+import { speakWord } from '../speak'
 import { confirmDialog } from '../confirm'
 import { t } from '../i18n'
 
@@ -93,16 +94,7 @@ export default {
   },
   methods: {
     tagList(tags) { return (tags || '').split(',').map(s => s.trim()).filter(Boolean) },
-    speak(text) {
-      try {
-        const s = window.speechSynthesis
-        if (!s || !text) return
-        s.cancel()
-        const u = new SpeechSynthesisUtterance(text)
-        u.lang = 'en-US'; u.rate = 0.9
-        s.speak(u)
-      } catch (e) { /* ignore */ }
-    },
+    speak(text) { speakWord(text) },
     openEdit() {
       const w = this.word
       this.form = { term: w.term, phonetic: w.phonetic || '', meaning: w.meaning || '', example: w.example || '', tags: w.tags || '' }

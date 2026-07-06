@@ -119,6 +119,7 @@ body {
 }
 @keyframes sk { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .sk-card { height: 68px; margin-bottom: 10px; }
+.sk-hero { height: 96px; margin-bottom: 16px; border-radius: 16px; }
 .sk-line { height: 14px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 

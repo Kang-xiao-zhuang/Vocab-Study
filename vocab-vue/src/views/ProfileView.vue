@@ -46,6 +46,14 @@
       </div>
     </div>
 
+    <div class="card row-card">
+      <div class="row-label">{{ $t('me.accent') }}</div>
+      <div class="seg">
+        <button :class="{ active: accent === 'us' }" @click="pickAccent('us')">🇺🇸 {{ $t('me.us') }}</button>
+        <button :class="{ active: accent === 'uk' }" @click="pickAccent('uk')">🇬🇧 {{ $t('me.uk') }}</button>
+      </div>
+    </div>
+
     <div class="card row-card col">
       <div class="row-label">{{ $t('me.theme') }}</div>
       <div class="themes">
@@ -66,18 +74,20 @@ import api from '../api'
 import { toast } from '../toast'
 import { useAuthStore } from '../stores/auth'
 import { themes, themeState, setTheme } from '../theme'
+import { speakState, setAccent, speakWord } from '../speak'
 import { localeState, setLang, t } from '../i18n'
 
 export default {
   name: 'ProfileView',
   setup() {
-    return { auth: useAuthStore(), themes, themeState, setTheme, setLang, localeState }
+    return { auth: useAuthStore(), themes, themeState, setTheme, setLang, localeState, speakState }
   },
   data() {
     return { stats: null, settings: { dailyNewLimit: 20, dailyReviewLimit: 200 } }
   },
   computed: {
     lang() { return this.localeState.lang },
+    accent() { return this.speakState.accent },
     accuracy() {
       if (!this.stats || !this.stats.todayReviewed) return 0
       return Math.round((this.stats.todayCorrect / this.stats.todayReviewed) * 100)
@@ -88,6 +98,10 @@ export default {
       if (!count) return { background: 'var(--input)' }
       const op = count >= 10 ? 1 : count >= 5 ? 0.7 : 0.45
       return { background: 'var(--income)', opacity: op }
+    },
+    pickAccent(a) {
+      setAccent(a)
+      speakWord('example') // preview the chosen accent
     },
     async saveSettings() {
       try {

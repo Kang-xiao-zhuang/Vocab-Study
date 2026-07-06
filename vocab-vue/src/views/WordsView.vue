@@ -143,7 +143,9 @@ export default {
   },
   async mounted() {
     if (this.books.books.length === 0) await this.books.load()
-    this.store.load(this.bookId)
+    this.loading = true
+    await this.store.load(this.bookId)
+    this.loading = false
   }
 }
 </script>

@@ -15,13 +15,38 @@
       <button :class="{ active: mode === 'spell' }" @click="setMode('spell')">{{ $t('study.modeSpell') }}</button>
     </div>
 
-    <div v-if="loading" class="app-loading"><span class="spinner"></span></div>
+    <div v-if="loading" class="study-wrap">
+      <div class="skeleton sk-prompt"></div>
+      <div class="options-grid">
+        <div v-for="i in 4" :key="i" class="skeleton"></div>
+      </div>
+    </div>
 
     <div v-else-if="!current" class="done-box">
-      <div class="done-emoji">🎉</div>
-      <p>{{ finished ? $t('study.done') : (scope === 'wrong' ? $t('study.noMistakes') : $t('study.noDue')) }}</p>
-      <p v-if="finished" class="score">{{ $t('study.score', { right: right, total: questions.length }) }}</p>
-      <button class="btn-primary" @click="reload">{{ $t('study.title') }}</button>
+      <template v-if="finished">
+        <div class="confetti" aria-hidden="true">
+          <i v-for="n in 16" :key="n" class="conf" :style="confStyle(n)"></i>
+        </div>
+        <div class="result-ring">
+          <svg viewBox="0 0 120 120">
+            <circle class="rr-track" cx="60" cy="60" r="52" fill="none" stroke-width="10" />
+            <circle
+              class="rr-prog" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round"
+              :stroke-dasharray="ringC" :stroke-dashoffset="ringC * (1 - displayPct / 100)"
+              transform="rotate(-90 60 60)"
+            />
+          </svg>
+          <div class="rr-center"><span class="rr-pct">{{ displayPct }}%</span><span class="rr-lbl">{{ $t('today.accuracy') }}</span></div>
+        </div>
+        <div class="result-title">{{ $t('study.done') }}</div>
+        <div class="result-line">{{ $t('study.score', { right: right, total: questions.length }) }}</div>
+        <button class="btn-primary" @click="reload">{{ $t('study.again2') }}</button>
+      </template>
+      <template v-else>
+        <div class="done-emoji">🎉</div>
+        <p>{{ scope === 'wrong' ? $t('study.noMistakes') : $t('study.noDue') }}</p>
+        <button class="btn-primary" @click="reload">{{ $t('study.title') }}</button>
+      </template>
     </div>
 
     <div v-else class="study-wrap">
@@ -73,6 +98,7 @@
 <script>
 import api from '../api'
 import { tap, buzz } from '../haptics'
+import { speakWord } from '../speak'
 import { useWordbooksStore } from '../stores/wordbooks'
 
 export default {
@@ -85,10 +111,15 @@ export default {
       scope: this.$route.query.book ? String(this.$route.query.book) : '',
       mode: localStorage.getItem('vocab-quiz-mode') || 'recognize',
       questions: [], i: 0, chosen: null, answered: false, typed: '',
-      loading: true, finished: false, right: 0, lastCorrect: false
+      loading: true, finished: false, right: 0, lastCorrect: false,
+      displayPct: 0, ringC: 2 * Math.PI * 52
     }
   },
+  watch: {
+    finished(v) { if (v) this.runResult() }
+  },
   computed: {
+    resultPct() { return this.questions.length ? Math.round((this.right / this.questions.length) * 100) : 0 },
     current() { return this.questions[this.i] || null },
     choices() { return this.mode === 'reverse' ? (this.current.termOptions || []) : (this.current.options || []) },
     correctValue() { return this.mode === 'reverse' ? this.current.term : this.current.meaning },
@@ -98,17 +129,38 @@ export default {
     }
   },
   methods: {
-    speak(text) {
-      try {
-        const s = window.speechSynthesis
-        if (!s || !text) return
-        s.cancel()
-        const u = new SpeechSynthesisUtterance(text)
-        u.lang = 'en-US'; u.rate = 0.9
-        s.speak(u)
-      } catch (e) { /* TTS unavailable */ }
+    speak(text) { speakWord(text) },
+    speakCurrent() { if (this.current) speakWord(this.current.term) },
+    confStyle(n) {
+      // deterministic spread (no Math.random needed): fan out by index
+      const angle = (n / 16) * 360
+      const dist = 60 + (n % 4) * 26
+      const colors = ['var(--primary)', 'var(--income)', 'var(--expense)', '#f5a94b']
+      const dx = Math.round(Math.cos(angle * Math.PI / 180) * dist)
+      const dy = Math.round(Math.sin(angle * Math.PI / 180) * dist)
+      return {
+        '--dx': dx + 'px', '--dy': dy + 'px',
+        background: colors[n % 4],
+        animationDelay: (n % 5) * 0.03 + 's'
+      }
     },
-    speakCurrent() { if (this.current) this.speak(this.current.term) },
+    runResult() {
+      const target = this.resultPct
+      this.displayPct = 0
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.displayPct = target
+        return
+      }
+      tap(20)
+      const steps = 28
+      let i = 0
+      clearInterval(this._ri)
+      this._ri = setInterval(() => {
+        i++
+        this.displayPct = Math.round((target * i) / steps)
+        if (i >= steps) { this.displayPct = target; clearInterval(this._ri) }
+      }, 22)
+    },
     shortMeaning(text) {
       if (!text) return ''
       const parts = String(text).split(/[\n;；]/).map(s => s.trim()).filter(Boolean)
@@ -204,11 +256,35 @@ export default {
 }
 .mode-seg button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-.done-box { text-align: center; padding: 40px 16px; color: var(--muted); }
+.done-box { position: relative; text-align: center; padding: 40px 16px; color: var(--muted); overflow: hidden; }
 .done-emoji { font-size: 44px; margin-bottom: 8px; }
 .done-box p { margin-bottom: 12px; }
-.done-box .score { font-size: 18px; font-weight: 700; color: var(--text); }
-.done-box .btn-primary { margin-top: 10px; }
+.done-box .btn-primary { margin-top: 16px; }
+
+.result-ring { position: relative; width: 168px; height: 168px; margin: 10px auto 4px; animation: ring-pop .4s cubic-bezier(.34,1.56,.64,1); }
+.result-ring svg { width: 100%; height: 100%; display: block; }
+.rr-track { stroke: var(--input); }
+.rr-prog { stroke: var(--primary); transition: stroke-dashoffset .1s linear; }
+.rr-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.rr-pct { font-size: 40px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.rr-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.result-title { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 8px; }
+.result-line { font-size: 14px; color: var(--muted); margin-top: 4px; }
+@keyframes ring-pop { from { transform: scale(.8); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.conf {
+  position: absolute; left: 50%; top: 40%; width: 9px; height: 9px; border-radius: 2px;
+  animation: confburst .85s ease-out forwards;
+}
+@keyframes confburst {
+  0% { transform: translate(-50%, -50%) scale(.2); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+  .result-ring { animation: none; }
+}
 
 .study-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 4px; }
 .remaining { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-shrink: 0; }
@@ -218,6 +294,7 @@ export default {
   padding: 12px; text-align: center; margin-bottom: 14px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
 }
+.sk-prompt { flex: 1; min-height: 0; margin-bottom: 14px; border-radius: 18px; }
 .p-term { font-size: clamp(40px, 12vw, 56px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .p-phon { font-family: var(--mono, ui-monospace); font-size: 14px; color: var(--muted); }
 .p-meaning { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }

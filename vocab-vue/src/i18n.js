@@ -71,12 +71,13 @@ const dict = {
     'study.noDue': 'Nothing due right now 🎉', 'study.done': 'Session complete 🎉',
     'study.pickBook': 'Pick a wordbook to study', 'study.allBooks': 'All wordbooks',
     'study.mistakes': 'Mistakes', 'study.noMistakes': 'No mistakes — nice! 🎉',
-    'study.next': 'Next', 'study.score': 'Got {right}/{total} right',
+    'study.next': 'Next', 'study.score': 'Got {right}/{total} right', 'study.again2': 'Study again',
     'study.modeRecognize': 'Word→Def', 'study.modeReverse': 'Def→Word', 'study.modeSpell': 'Spell',
     'study.checkAnswer': 'Check', 'study.typePlaceholder': 'Type the word',
 
     'me.account': 'Account', 'me.logout': 'Log out', 'me.theme': 'Theme', 'me.language': 'Language',
     'me.days': 'days', 'me.today': 'Today', 'me.total': 'Total', 'me.learned': 'Learned', 'me.due': 'Due', 'me.mistakes': 'Mistakes',
+    'me.accent': 'Pronunciation', 'me.us': 'US', 'me.uk': 'UK',
     'me.limits': 'Daily limits', 'me.dailyNew': 'New words / day', 'me.dailyReview': 'Reviews / day',
     'me.save': 'Save', 'me.settingsSaved': 'Saved',
 
@@ -141,12 +142,13 @@ const dict = {
     'study.noDue': '暂时没有要复习的 🎉', 'study.done': '本轮学习完成 🎉',
     'study.pickBook': '选择一个单词本开始学习', 'study.allBooks': '全部单词本',
     'study.mistakes': '错题本', 'study.noMistakes': '错题本是空的,棒! 🎉',
-    'study.next': '下一题', 'study.score': '答对 {right}/{total}',
+    'study.next': '下一题', 'study.score': '答对 {right}/{total}', 'study.again2': '再来一轮',
     'study.modeRecognize': '看词选义', 'study.modeReverse': '看义选词', 'study.modeSpell': '拼写',
     'study.checkAnswer': '核对', 'study.typePlaceholder': '输入这个单词',
 
     'me.account': '账号', 'me.logout': '退出登录', 'me.theme': '主题', 'me.language': '语言',
     'me.days': '天', 'me.today': '今日', 'me.total': '总词', 'me.learned': '已学', 'me.due': '待复习', 'me.mistakes': '错题',
+    'me.accent': '发音', 'me.us': '美音', 'me.uk': '英音',
     'me.limits': '每日上限', 'me.dailyNew': '每日新词', 'me.dailyReview': '每日复习',
     'me.save': '保存', 'me.settingsSaved': '已保存',
 

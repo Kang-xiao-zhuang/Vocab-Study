@@ -8,7 +8,10 @@
 
     <AddToWordbookSheet :visible="showAdd" :words="addWords" @close="showAdd = false" />
 
-    <div v-if="!affix" class="app-loading"><span class="spinner"></span></div>
+    <div v-if="!affix" class="sk-wrap">
+      <div class="skeleton sk-hero"></div>
+      <div v-for="i in 5" :key="i" class="skeleton sk-card"></div>
+    </div>
 
     <template v-else>
       <div class="root-hero">
@@ -41,6 +44,7 @@
 
 <script>
 import api from '../api'
+import { speakWord } from '../speak'
 import AddToWordbookSheet from '../components/AddToWordbookSheet.vue'
 
 const LKEY = 'vocab-affix-learned'
@@ -60,20 +64,11 @@ export default {
     }
   },
   methods: {
-    speak(text) {
-      try {
-        const s = window.speechSynthesis
-        if (!s || !text) return
-        s.cancel()
-        const u = new SpeechSynthesisUtterance(text)
-        u.lang = 'en-US'; u.rate = 0.9
-        s.speak(u)
-      } catch (e) { /* ignore */ }
-    },
+    speak(text) { speakWord(text) },
     tap(w) {
       if (!this.openMap[w.term]) {
         this.openMap[w.term] = true
-        this.speak(w.term)
+        speakWord(w.term)
       } else {
         this.learnedMap[w.term] = !this.learnedMap[w.term]
         this.persist()
