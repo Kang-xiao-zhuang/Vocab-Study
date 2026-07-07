@@ -56,6 +56,7 @@ public class WordService {
         w.setEase(DEFAULT_EASE);
         w.setWrong(0);
         w.setWrongCount(0);
+        w.setMastered(0);
         w.setDueDate(LocalDate.now());
         w.setCreatedAt(LocalDateTime.now());
         wordMapper.insert(w);
@@ -88,6 +89,7 @@ public class WordService {
             w.setEase(DEFAULT_EASE);
             w.setWrong(0);
             w.setWrongCount(0);
+            w.setMastered(0);
             w.setDueDate(today);
             w.setCreatedAt(now);
             wordMapper.insert(w);

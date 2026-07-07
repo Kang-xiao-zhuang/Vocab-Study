@@ -44,10 +44,26 @@
       </div>
 
       <div class="card sec srs">
-        <div class="srs-row"><span>{{ $t('word.due') }}</span><b>{{ word.dueDate || '—' }}</b></div>
-        <div class="srs-row"><span>{{ $t('word.reps') }}</span><b>{{ word.reps || 0 }}</b></div>
-        <div class="srs-row" v-if="word.wrong"><span>{{ $t('study.mistakes') }}</span><b class="wrong">✔</b></div>
+        <div class="mem-top">
+          <span class="sec-label">{{ $t('word.memory') }}</span>
+          <span v-if="word.mastered" class="mem-stage done">{{ $t('word.masteredBadge') }} ✓</span>
+          <span v-else class="mem-stage">{{ $t('word.stage', { n: stage, total: 8 }) }}</span>
+        </div>
+        <template v-if="word.mastered">
+          <div class="mastered-hint">{{ $t('word.masteredHint') }}</div>
+        </template>
+        <template v-else>
+          <div class="seg-bar">
+            <span v-for="i in 8" :key="i" class="seg" :class="{ on: i <= stage }"></span>
+          </div>
+          <div class="srs-row"><span>{{ $t('word.due') }}</span><b>{{ dueLabel }}</b></div>
+          <div class="srs-row" v-if="word.wrong"><span>{{ $t('study.mistakes') }}</span><b class="wrong">✔</b></div>
+        </template>
       </div>
+
+      <button class="master-btn" :class="{ on: word.mastered }" @click="toggleMaster">
+        {{ word.mastered ? $t('word.unmaster') : $t('word.markMastered') }}
+      </button>
     </template>
 
     <BottomSheet :visible="showEdit" :title="$t('word.edit')" @close="showEdit = false">
@@ -64,6 +80,7 @@
 <script>
 import BottomSheet from '../components/BottomSheet.vue'
 import api from '../api'
+import { toast } from '../toast'
 import { speakWord } from '../speak'
 import { confirmDialog } from '../confirm'
 import { t } from '../i18n'
@@ -78,6 +95,11 @@ export default {
   },
   computed: {
     id() { return Number(this.$route.params.id) },
+    stage() { return Math.min(this.word ? (this.word.reps || 0) : 0, 8) },
+    dueLabel() {
+      if (!this.word || !this.word.dueDate) return this.$t('word.new')
+      return this.word.dueDate
+    },
     forms() {
       const ex = this.dict && this.dict.exchange
       if (!ex) return []
@@ -109,6 +131,12 @@ export default {
       })
       this.showEdit = false
       await this.load()
+    },
+    async toggleMaster() {
+      try {
+        this.word = this.word.mastered ? await api.unmaster(this.id) : await api.master(this.id)
+        toast.success(this.word.mastered ? t('study.masteredToast') : t('word.unmaster'))
+      } catch (e) { /* interceptor toasts */ }
     },
     async confirmDelete() {
       const ok = await confirmDialog(t('word.confirmDelete', { name: this.word.term }), { danger: true, confirmText: t('common.delete') })
@@ -150,6 +178,21 @@ export default {
 .form b { color: var(--muted); font-weight: 600; margin-right: 4px; }
 
 .srs { margin-top: 12px; }
+.mem-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.mem-top .sec-label { margin: 0; }
+.mem-stage { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--primary); }
+.mem-stage.done { color: var(--income); }
+.mastered-hint { font-size: 14px; color: var(--income); font-weight: 600; }
+.master-btn {
+  width: 100%; margin-top: 12px; padding: 13px; border: 1px solid var(--income); background: transparent;
+  color: var(--income); border-radius: 11px; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.master-btn:hover { background: var(--income); color: #fff; }
+.master-btn.on { border-color: var(--border); color: var(--muted); }
+.master-btn.on:hover { background: var(--input); color: var(--text); }
+.seg-bar { display: flex; gap: 4px; margin-bottom: 12px; }
+.seg { flex: 1; height: 8px; border-radius: 3px; background: var(--input); transition: background .25s; }
+.seg.on { background: var(--primary); }
 .srs-row { display: flex; justify-content: space-between; font-size: 14px; padding: 5px 0; color: var(--muted); }
 .srs-row b { color: var(--text); }
 .srs-row .wrong { color: var(--expense); }

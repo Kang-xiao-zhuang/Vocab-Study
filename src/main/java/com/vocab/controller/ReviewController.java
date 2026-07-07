@@ -4,6 +4,7 @@ import com.vocab.dto.QuizQuestion;
 import com.vocab.entity.Word;
 import com.vocab.security.SecurityUtil;
 import com.vocab.service.ReviewService;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,5 +43,17 @@ public class ReviewController {
     @PostMapping("/{id}")
     public Word review(@PathVariable Long id, @RequestParam String grade) {
         return service.review(id, grade, SecurityUtil.currentUserId());
+    }
+
+    /** Mark a word as mastered — it graduates off the curve and is no longer quizzed. */
+    @PostMapping("/{id}/master")
+    public Word master(@PathVariable Long id) {
+        return service.setMastered(id, true, SecurityUtil.currentUserId());
+    }
+
+    /** Restore a mastered word back to the review curve (resets its SRS state). */
+    @DeleteMapping("/{id}/master")
+    public Word unmaster(@PathVariable Long id) {
+        return service.setMastered(id, false, SecurityUtil.currentUserId());
     }
 }

@@ -59,6 +59,9 @@ public class Word {
     @TableField("wrong_count")
     private Integer wrongCount;
 
+    /** 1 if the word has graduated (mastered) and should no longer be quizzed, else 0. */
+    private Integer mastered;
+
     /** Date this word is next due for review. */
     @TableField("due_date")
     private LocalDate dueDate;

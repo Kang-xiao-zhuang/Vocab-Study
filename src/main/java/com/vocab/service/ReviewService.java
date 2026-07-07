@@ -7,6 +7,8 @@ import com.vocab.entity.User;
 import com.vocab.entity.Word;
 import com.vocab.mapper.UserMapper;
 import com.vocab.mapper.WordMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,6 +27,8 @@ import java.util.Random;
 @Service
 public class ReviewService {
 
+    private static final Logger log = LoggerFactory.getLogger(ReviewService.class);
+
     private final WordMapper wordMapper;
     private final WordService wordService;
     private final UserMapper userMapper;
@@ -42,6 +46,7 @@ public class ReviewService {
     public List<Word> due(Long userId, Long wordbookId, Integer limit) {
         LambdaQueryWrapper<Word> q = new LambdaQueryWrapper<Word>()
                 .eq(Word::getUserId, userId)
+                .eq(Word::getMastered, 0)
                 .le(Word::getDueDate, LocalDate.now())
                 .orderByAsc(Word::getDueDate).orderByAsc(Word::getId);
         if (wordbookId != null) q.eq(Word::getWordbookId, wordbookId);
@@ -86,14 +91,18 @@ public class ReviewService {
             out.add(new QuizQuestion(
                     w.getId(), w.getTerm(), w.getPhonetic(), correct,
                     buildOptions(correct, meanings, rnd),
-                    buildOptions(w.getTerm(), terms, rnd)));
+                    buildOptions(w.getTerm(), terms, rnd),
+                    w.getExample(),
+                    w.getLastReviewedAt() == null));
         }
         return out;
     }
 
     private LambdaQueryWrapper<Word> base(Long userId, Long wordbookId) {
+        // Mastered words have graduated off the curve and are never quizzed again.
         LambdaQueryWrapper<Word> q = new LambdaQueryWrapper<Word>()
                 .eq(Word::getUserId, userId)
+                .eq(Word::getMastered, 0)
                 .isNotNull(Word::getMeaning).ne(Word::getMeaning, "");
         if (wordbookId != null) q.eq(Word::getWordbookId, wordbookId);
         return q;
@@ -157,37 +166,33 @@ public class ReviewService {
         return sb.length() == 0 ? raw.trim() : sb.toString();
     }
 
-    /** Apply an SM-2 review grade and reschedule the word. */
+    /**
+     * Reschedule a word on the classic Ebbinghaus interval ladder.
+     * Correct → advance one step (Easy = two); wrong → relearn today.
+     * Steps (days): 1, 2, 4, 7, 15, 30, 60, 120.
+     */
+    private static final int[] LADDER = {1, 2, 4, 7, 15, 30, 60, 120};
+
     public Word review(Long id, String grade, Long userId) {
         Word w = wordService.requireOwned(id, userId);
         int quality = qualityOf(grade);
         boolean wasNew = w.getLastReviewedAt() == null; // first time ever reviewed
 
-        double ease = w.getEase() == null ? WordService.DEFAULT_EASE : w.getEase();
         int reps = w.getReps() == null ? 0 : w.getReps();
-        int interval = w.getIntervalDays() == null ? 0 : w.getIntervalDays();
+        int interval;
 
         if (quality < 3) {
-            // Lapse: relearn — reset streak, becomes due again today.
+            // wrong: reset to the start of the curve, due again today
             reps = 0;
             interval = 0;
         } else {
-            reps++;
-            if (reps == 1) {
-                interval = 1;
-            } else if (reps == 2) {
-                interval = 6;
-            } else {
-                interval = (int) Math.round(interval * ease);
-                if (interval < 1) interval = 1;
-            }
-            ease = ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
-            if (ease < 1.3) ease = 1.3;
+            reps += (quality >= 5) ? 2 : 1;                 // Easy jumps two steps
+            int idx = Math.min(reps - 1, LADDER.length - 1);
+            interval = LADDER[Math.max(0, idx)];
         }
 
         w.setReps(reps);
         w.setIntervalDays(interval);
-        w.setEase(Math.round(ease * 100.0) / 100.0);
         w.setDueDate(LocalDate.now().plusDays(interval));
         w.setLastReviewedAt(LocalDateTime.now());
         // Mistakes book: a wrong answer adds it, a correct answer clears it.
@@ -197,8 +202,37 @@ public class ReviewService {
         } else {
             w.setWrong(0);
         }
+        // Auto-graduate: a correct answer that carries the word to the top of the
+        // Ebbinghaus ladder means it's mastered — retire it from future reviews.
+        if (quality >= 3 && reps >= LADDER.length) {
+            w.setMastered(1);
+        }
         wordMapper.updateById(w);
-        statsService.record(userId, wasNew, quality >= 3);
+        // Stats/limits are best-effort: a logging failure must never break the grade itself.
+        try {
+            statsService.record(userId, wasNew, quality >= 3);
+        } catch (Exception e) {
+            log.warn("Failed to record review stats for user {} — {}", userId, e.getMessage());
+        }
+        return w;
+    }
+
+    /**
+     * Manually mark a word as mastered (graduated → never quizzed again), or restore it
+     * to the curve. Restoring resets its SRS state so it re-enters as a fresh review.
+     */
+    public Word setMastered(Long id, boolean mastered, Long userId) {
+        Word w = wordService.requireOwned(id, userId);
+        if (mastered) {
+            w.setMastered(1);
+            w.setWrong(0); // a mastered word is no longer a mistake
+        } else {
+            w.setMastered(0);
+            w.setReps(0);
+            w.setIntervalDays(0);
+            w.setDueDate(LocalDate.now()); // due again today so it re-appears
+        }
+        wordMapper.updateById(w);
         return w;
     }
 

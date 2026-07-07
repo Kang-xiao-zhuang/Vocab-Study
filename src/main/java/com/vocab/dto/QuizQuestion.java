@@ -15,4 +15,6 @@ public class QuizQuestion {
     private String meaning;          // the correct meaning
     private List<String> options;    // meaning choices (recognize mode) — includes `meaning`
     private List<String> termOptions; // term choices (reverse mode) — includes `term`
+    private String example;          // example sentence, for the new-word learn card
+    private boolean fresh;           // true = word's first-ever review → show the learn card first
 }

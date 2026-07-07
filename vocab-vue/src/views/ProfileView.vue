@@ -16,6 +16,7 @@
       <div class="totals">
         <div class="tot"><b>{{ stats.total }}</b><span>{{ $t('me.total') }}</span></div>
         <div class="tot"><b>{{ stats.learned }}</b><span>{{ $t('me.learned') }}</span></div>
+        <div class="tot"><b>{{ stats.mastered }}</b><span>{{ $t('me.mastered') }}</span></div>
         <div class="tot"><b>{{ stats.due }}</b><span>{{ $t('me.due') }}</span></div>
         <div class="tot"><b>{{ stats.mistakes }}</b><span>{{ $t('me.mistakes') }}</span></div>
       </div>

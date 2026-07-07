@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS word (
   ease             DECIMAL(4,2)  NOT NULL DEFAULT 2.50, -- SM-2 ease factor (>= 1.30)
   wrong            TINYINT(1)    NOT NULL DEFAULT 0,     -- 1 = currently in the mistakes book
   wrong_count      INT           NOT NULL DEFAULT 0,     -- total incorrect answers
+  mastered         TINYINT(1)    NOT NULL DEFAULT 0,     -- 1 = graduated off the curve, never quizzed again
   due_date         DATE,                                -- next review date
   last_reviewed_at DATETIME,
   created_at       DATETIME,
@@ -72,3 +73,5 @@ CREATE TABLE IF NOT EXISTS word (
   KEY idx_word_user_due (user_id, due_date),
   KEY idx_word_book (wordbook_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Existing word table: add the mastered column with:
+--   ALTER TABLE word ADD COLUMN mastered TINYINT(1) NOT NULL DEFAULT 0;

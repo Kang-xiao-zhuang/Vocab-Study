@@ -41,11 +41,15 @@ public class WordbookService {
                     .eq(Word::getWordbookId, b.getId()));
             long due = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
                     .eq(Word::getWordbookId, b.getId())
+                    .eq(Word::getMastered, 0)
                     .le(Word::getDueDate, today));
             long learned = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
                     .eq(Word::getWordbookId, b.getId())
                     .isNotNull(Word::getLastReviewedAt));
-            out.add(new WordbookDto(b, total, due, learned));
+            long mastered = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
+                    .eq(Word::getWordbookId, b.getId())
+                    .eq(Word::getMastered, 1));
+            out.add(new WordbookDto(b, total, due, learned, mastered));
         }
         return out;
     }
@@ -63,7 +67,7 @@ public class WordbookService {
         book.setDailyTarget(input.getDailyTarget() == null ? 0 : Math.max(0, Math.min(input.getDailyTarget(), 500)));
         book.setCreatedAt(LocalDateTime.now());
         wordbookMapper.insert(book);
-        return new WordbookDto(book, 0, 0, 0);
+        return new WordbookDto(book, 0, 0, 0, 0);
     }
 
     public WordbookDto update(Long id, Wordbook input, Long userId) {
@@ -80,10 +84,12 @@ public class WordbookService {
         wordbookMapper.updateById(existing);
         long total = wordMapper.selectCount(new LambdaQueryWrapper<Word>().eq(Word::getWordbookId, id));
         long due = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
-                .eq(Word::getWordbookId, id).le(Word::getDueDate, LocalDate.now()));
+                .eq(Word::getWordbookId, id).eq(Word::getMastered, 0).le(Word::getDueDate, LocalDate.now()));
         long learned = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
                 .eq(Word::getWordbookId, id).isNotNull(Word::getLastReviewedAt));
-        return new WordbookDto(existing, total, due, learned);
+        long mastered = wordMapper.selectCount(new LambdaQueryWrapper<Word>()
+                .eq(Word::getWordbookId, id).eq(Word::getMastered, 1));
+        return new WordbookDto(existing, total, due, learned, mastered);
     }
 
     /** Create a wordbook pre-filled with words from the ECDICT dictionary for an exam tag. */
@@ -114,11 +120,14 @@ public class WordbookService {
             w.setReps(0);
             w.setIntervalDays(0);
             w.setEase(WordService.DEFAULT_EASE);
+            w.setWrong(0);
+            w.setWrongCount(0);
+            w.setMastered(0);
             w.setDueDate(today);
             w.setCreatedAt(now);
             wordMapper.insert(w);
         }
-        return new WordbookDto(book, entries.size(), entries.size(), 0);
+        return new WordbookDto(book, entries.size(), entries.size(), 0, 0);
     }
 
     public void delete(Long id, Long userId) {

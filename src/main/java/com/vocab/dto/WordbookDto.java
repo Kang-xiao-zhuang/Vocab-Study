@@ -30,7 +30,10 @@ public class WordbookDto {
     /** Words already studied at least once (for the plan's remaining estimate). */
     private long learned;
 
-    public WordbookDto(Wordbook w, long total, long due, long learned) {
+    /** Words that have graduated off the curve (mastered). */
+    private long mastered;
+
+    public WordbookDto(Wordbook w, long total, long due, long learned, long mastered) {
         this.id = w.getId();
         this.userId = w.getUserId();
         this.name = w.getName();
@@ -40,5 +43,6 @@ public class WordbookDto {
         this.total = total;
         this.due = due;
         this.learned = learned;
+        this.mastered = mastered;
     }
 }

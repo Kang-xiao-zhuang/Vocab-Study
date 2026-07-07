@@ -78,5 +78,7 @@ export default {
   // ---- review (SRS) ----
   due(wordbookId, limit) { return http.get('/review/due', { params: { wordbookId, limit } }).then(r => r.data) },
   quiz(params) { return http.get('/review/quiz', { params }).then(r => r.data) },
-  grade(id, grade) { return http.post(`/review/${id}`, null, { params: { grade } }).then(r => r.data) }
+  grade(id, grade) { return http.post(`/review/${id}`, null, { params: { grade } }).then(r => r.data) },
+  master(id) { return http.post(`/review/${id}/master`).then(r => r.data) },
+  unmaster(id) { return http.delete(`/review/${id}/master`).then(r => r.data) }
 }

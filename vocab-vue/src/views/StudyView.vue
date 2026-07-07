@@ -39,7 +39,7 @@
           <div class="rr-center"><span class="rr-pct">{{ displayPct }}%</span><span class="rr-lbl">{{ $t('today.accuracy') }}</span></div>
         </div>
         <div class="result-title">{{ $t('study.done') }}</div>
-        <div class="result-line">{{ $t('study.score', { right: right, total: questions.length }) }}</div>
+        <div class="result-line">{{ $t('study.score', { right: right, total: sessionTotal }) }}</div>
         <button class="btn-primary" @click="reload">{{ $t('study.again2') }}</button>
       </template>
       <template v-else>
@@ -50,18 +50,34 @@
     </div>
 
     <div v-else class="study-wrap">
-      <div class="remaining">{{ $t('study.remaining', { n: questions.length - i }) }}</div>
+      <div class="study-top">
+        <span class="remaining">{{ $t('study.remaining', { n: questions.length - i }) }}</span>
+        <button v-if="!answered" class="i-know" @click="iKnow">{{ $t('study.iKnow') }}</button>
+      </div>
 
-      <!-- prompt -->
+      <!-- prompt (a brand-new word reveals its answer inline as a teaching aid — no extra step) -->
       <div class="prompt">
+        <div v-if="teaching" class="new-badge">🆕 {{ $t('study.newWord') }}</div>
         <template v-if="mode === 'recognize'">
           <div class="p-term">{{ current.term }}</div>
           <div v-if="current.phonetic" class="p-phon">{{ current.phonetic }}</div>
           <button class="speak-btn" @click="speakCurrent" aria-label="Play">🔊</button>
+          <div v-if="teaching" class="teach">
+            <div class="teach-mean">{{ current.meaning }}</div>
+            <div v-if="current.example" class="teach-ex">{{ current.example }}</div>
+          </div>
         </template>
         <template v-else>
           <div class="p-meaning">{{ shortMeaning(current.meaning) }}</div>
-          <div v-if="answered" class="p-answer">
+          <div v-if="teaching" class="teach">
+            <div class="teach-term">
+              {{ current.term }}
+              <button class="speak-inline" @click="speakCurrent" aria-label="Play">🔊</button>
+            </div>
+            <div v-if="current.phonetic" class="teach-phon">{{ current.phonetic }}</div>
+            <div v-if="current.example" class="teach-ex">{{ current.example }}</div>
+          </div>
+          <div v-else-if="answered" class="p-answer">
             {{ current.term }}
             <button class="speak-inline" @click="speakCurrent" aria-label="Play">🔊</button>
           </div>
@@ -90,6 +106,9 @@
         >{{ mode === 'recognize' ? shortMeaning(opt) : opt }}</button>
       </div>
 
+      <div v-if="answered && nextDays !== null" class="next-hint">
+        {{ nextDays === 0 ? $t('study.relearn') : $t('study.nextDays', { n: nextDays }) }}
+      </div>
       <button v-if="answered && !lastCorrect" class="btn-primary next" @click="next">{{ $t('study.next') }}</button>
     </div>
   </div>
@@ -97,6 +116,7 @@
 
 <script>
 import api from '../api'
+import { toast } from '../toast'
 import { tap, buzz } from '../haptics'
 import { speakWord } from '../speak'
 import { useWordbooksStore } from '../stores/wordbooks'
@@ -110,8 +130,8 @@ export default {
     return {
       scope: this.$route.query.book ? String(this.$route.query.book) : '',
       mode: localStorage.getItem('vocab-quiz-mode') || 'recognize',
-      questions: [], i: 0, chosen: null, answered: false, typed: '',
-      loading: true, finished: false, right: 0, lastCorrect: false,
+      questions: [], sessionTotal: 0, i: 0, chosen: null, answered: false, typed: '',
+      loading: true, finished: false, right: 0, lastCorrect: false, nextDays: null,
       displayPct: 0, ringC: 2 * Math.PI * 52
     }
   },
@@ -119,10 +139,12 @@ export default {
     finished(v) { if (v) this.runResult() }
   },
   computed: {
-    resultPct() { return this.questions.length ? Math.round((this.right / this.questions.length) * 100) : 0 },
+    resultPct() { return this.sessionTotal ? Math.round((this.right / this.sessionTotal) * 100) : 0 },
     current() { return this.questions[this.i] || null },
     choices() { return this.mode === 'reverse' ? (this.current.termOptions || []) : (this.current.options || []) },
     correctValue() { return this.mode === 'reverse' ? this.current.term : this.current.meaning },
+    // A brand-new word (first-ever appearance, not a relearn repeat) reveals its answer as a teaching aid.
+    teaching() { return !!(this.current && this.current.fresh && !this.current._relearn && !this.answered) },
     spellClass() {
       if (!this.answered) return ''
       return this.lastCorrect ? 'correct' : 'wrong'
@@ -188,6 +210,7 @@ export default {
         if (this.scope === 'wrong') params.wrong = true
         else if (this.scope) params.wordbookId = Number(this.scope)
         this.questions = await api.quiz(params)
+        this.sessionTotal = this.questions.length
         this.afterShow()
       } catch (e) {
         this.questions = []
@@ -200,18 +223,27 @@ export default {
       this.answered = false
       this.typed = ''
       this.lastCorrect = false
+      this.nextDays = null
     },
     afterShow() {
-      // Auto-speak only in recognize mode (other modes would reveal the answer).
-      if (this.current && this.mode === 'recognize') this.speakCurrent()
-      if (this.current && this.mode === 'spell') this.$nextTick(() => { if (this.$refs.spellInput) this.$refs.spellInput.focus() })
+      if (!this.current) return
+      // Speak in recognize mode, and whenever teaching a new word (its answer is shown anyway).
+      if (this.mode === 'recognize' || this.teaching) this.speakCurrent()
+      if (this.mode === 'spell') this.$nextTick(() => { if (this.$refs.spellInput) this.$refs.spellInput.focus() })
     },
     grade(correct) {
       this.answered = true
       this.lastCorrect = correct
-      if (correct) { this.right++; tap(14) } else { buzz([0, 30, 40, 30]) }
-      api.grade(this.current.id, correct ? 'good' : 'again').catch(() => {})
-      if (correct) {
+      // Accuracy counts a word's FIRST appearance only; relearn repeats don't inflate the score.
+      const firstTry = !this.current._relearn
+      if (correct) { if (firstTry) this.right++; tap(14) } else { buzz([0, 30, 40, 30]) }
+      this.nextDays = null
+      api.grade(this.current.id, correct ? 'good' : 'again')
+        .then(w => { this.nextDays = w.intervalDays }).catch(() => {})
+      if (!correct) {
+        // Wrong → drop the word back at the tail so it's practiced again this session.
+        this.questions.push({ ...this.current, _relearn: true })
+      } else {
         const at = this.i
         setTimeout(() => { if (this.i === at && this.answered) this.next() }, 500)
       }
@@ -224,6 +256,25 @@ export default {
     checkSpell() {
       if (this.answered || !this.typed.trim()) return
       this.grade(this.typed.trim().toLowerCase() === (this.current.term || '').toLowerCase())
+    },
+    iKnow() {
+      // "I know this" → graduate the word off the curve and drop it from the queue.
+      if (!this.current || this.answered) return
+      tap(14)
+      const cur = this.current
+      api.master(cur.id)
+        .then(() => { toast.success(this.$t('study.masteredToast')); this.books.load() })
+        .catch(() => {})
+      // A never-answered word leaves the accuracy denominator too.
+      if (!cur._relearn) this.sessionTotal = Math.max(0, this.sessionTotal - 1)
+      this.questions.splice(this.i, 1)
+      this.resetCard()
+      if (this.i >= this.questions.length) {
+        this.finished = this.sessionTotal > 0
+        this.books.load()
+      } else {
+        this.afterShow()
+      }
     },
     next() {
       this.i++
@@ -287,7 +338,22 @@ export default {
 }
 
 .study-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 4px; }
-.remaining { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 10px; flex-shrink: 0; }
+
+/* new-word teaching aid — the answer is revealed inline on the first exposure (no extra step) */
+.new-badge { font-size: 11px; font-weight: 700; color: var(--primary); letter-spacing: .04em; margin-bottom: 2px; }
+.teach { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; max-width: 320px; animation: teach-in .25s ease; }
+.teach-mean { font-size: 18px; font-weight: 600; line-height: 1.45; }
+.teach-term { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.teach-phon { font-family: var(--mono, ui-monospace); font-size: 13px; color: var(--muted); }
+.teach-ex { font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; }
+@keyframes teach-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.study-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; min-height: 26px; }
+.remaining { font-size: 13px; color: var(--muted); }
+.i-know {
+  border: 1px solid var(--border); background: var(--input); color: var(--muted);
+  border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.i-know:hover { border-color: var(--income); color: var(--income); }
 /* Blank: the word floats on paper — no card, no shadow, just big type. */
 .prompt {
   flex: 1; min-height: 0;
@@ -325,4 +391,5 @@ export default {
 .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 .next { margin-top: 14px; }
+.next-hint { text-align: center; font-size: 13px; color: var(--income); font-weight: 600; margin-top: 12px; }
 </style>
