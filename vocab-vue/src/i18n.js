@@ -27,6 +27,7 @@ const dict = {
     'today.newWords': 'New', 'today.reviews': 'Review',
     'today.tomorrow': '{n} reviews tomorrow', 'today.tomorrowNone': 'Nothing due tomorrow',
     'today.newDoneAll': 'New words done', 'today.reviewDoneAll': 'Reviews done',
+    'today.goal': 'Daily goal', 'today.goalUnit': 'words/day', 'today.goalTitle': 'Set your daily goal',
     'root.title': 'Word roots', 'root.subtitle': 'Learn one root, unlock a whole family.',
     'root.none': 'No roots yet — run db/roots.sql to seed them.',
     'root.wordCount': '{n} words', 'root.unlocked': 'Unlocked {n} / {total}',
@@ -86,7 +87,7 @@ const dict = {
     'study.modeRecognize': 'Word→Def', 'study.modeReverse': 'Def→Word', 'study.modeSpell': 'Spell',
     'study.checkAnswer': 'Check', 'study.typePlaceholder': 'Type the word',
     'study.iKnow': 'I know this', 'study.masteredToast': 'Mastered — retired from reviews',
-    'study.newWord': 'New word', 'study.startQuiz': 'Got it → quiz',
+    'study.newWord': 'New word', 'study.gotIt': 'Got it →',
 
     'me.account': 'Account', 'me.logout': 'Log out', 'me.theme': 'Theme', 'me.language': 'Language',
     'me.days': 'days', 'me.today': 'Today', 'me.total': 'Total', 'me.learned': 'Learned', 'me.due': 'Due', 'me.mistakes': 'Mistakes', 'me.mastered': 'Mastered',
@@ -111,6 +112,7 @@ const dict = {
     'today.newWords': '新词', 'today.reviews': '复习',
     'today.tomorrow': '明天有 {n} 个复习', 'today.tomorrowNone': '明天暂无复习',
     'today.newDoneAll': '新词已学完', 'today.reviewDoneAll': '复习已完成',
+    'today.goal': '每日目标', 'today.goalUnit': '词/天', 'today.goalTitle': '设定每日学习目标',
     'root.title': '词根家族', 'root.subtitle': '学一个词根,解锁一整族。',
     'root.none': '还没有词根 —— 运行 db/roots.sql 导入种子数据。',
     'root.wordCount': '{n} 词', 'root.unlocked': '已解锁 {n} / {total}',
@@ -170,7 +172,7 @@ const dict = {
     'study.modeRecognize': '看词选义', 'study.modeReverse': '看义选词', 'study.modeSpell': '拼写',
     'study.checkAnswer': '核对', 'study.typePlaceholder': '输入这个单词',
     'study.iKnow': '我已认识', 'study.masteredToast': '已掌握,退出复习',
-    'study.newWord': '生词', 'study.startQuiz': '记住了,开始测验',
+    'study.newWord': '生词', 'study.gotIt': '认识了 →',
 
     'me.account': '账号', 'me.logout': '退出登录', 'me.theme': '主题', 'me.language': '语言',
     'me.days': '天', 'me.today': '今日', 'me.total': '总词', 'me.learned': '已学', 'me.due': '待复习', 'me.mistakes': '错题', 'me.mastered': '已掌握',

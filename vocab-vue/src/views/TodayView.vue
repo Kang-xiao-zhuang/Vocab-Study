@@ -42,26 +42,44 @@
         <span class="start-big">{{ todayRemaining > 0 ? $t('today.todo', { n: todayRemaining }) : $t('today.allDone') }}</span>
         <span class="start-sub">{{ subLine }}</span>
       </button>
+
+      <button class="goal" @click="openGoal">
+        <span>🎯 {{ $t('today.goal') }}</span>
+        <span class="goal-val"><b>{{ stats.newLimit }}</b> {{ $t('today.goalUnit') }} ✎</span>
+      </button>
     </template>
 
     <div class="quick">
       <button class="q" @click="$router.push('/books')">📚 {{ $t('nav.books') }}</button>
       <button class="q" @click="$router.push('/roots')">🧬 {{ $t('nav.roots') }}</button>
     </div>
+
+    <BottomSheet :visible="showGoal" :title="$t('today.goalTitle')" @close="showGoal = false">
+      <div class="goal-sheet">
+        <div class="goal-big">{{ goalDraft }} <span>{{ $t('today.goalUnit') }}</span></div>
+        <WheelPicker v-model="goalDraft" :min="5" :max="100" :step="5" />
+        <button class="sheet-save" @click="saveGoal">{{ $t('common.save') }}</button>
+      </div>
+    </BottomSheet>
   </div>
 </template>
 
 <script>
 import api from '../api'
+import { toast } from '../toast'
+import { t } from '../i18n'
+import BottomSheet from '../components/BottomSheet.vue'
+import WheelPicker from '../components/WheelPicker.vue'
 import { useAuthStore } from '../stores/auth'
 
 export default {
   name: 'TodayView',
+  components: { BottomSheet, WheelPicker },
   setup() {
     return { auth: useAuthStore() }
   },
   data() {
-    return { stats: null, ringLen: 2 * Math.PI * 19 }
+    return { stats: null, ringLen: 2 * Math.PI * 19, showGoal: false, goalDraft: 20 }
   },
   computed: {
     newDone() { return this.stats ? (this.stats.newDone || 0) : 0 },
@@ -98,6 +116,21 @@ export default {
   methods: {
     go() {
       this.$router.push(this.todayRemaining > 0 ? '/study' : '/books')
+    },
+    openGoal() {
+      // Snap the current limit to the wheel's step (multiples of 5, 5..100).
+      const cur = (this.stats && this.stats.newLimit) || 20
+      this.goalDraft = Math.max(5, Math.min(100, Math.round(cur / 5) * 5))
+      this.showGoal = true
+    },
+    async saveGoal() {
+      try {
+        const reviewLimit = (this.stats && this.stats.reviewLimit) || 200
+        await api.saveSettings({ dailyNewLimit: this.goalDraft, dailyReviewLimit: reviewLimit })
+        this.showGoal = false
+        this.stats = await api.stats()
+        toast.success(t('me.settingsSaved'))
+      } catch (e) { /* interceptor toasts */ }
     }
   },
   async mounted() {
@@ -140,6 +173,19 @@ export default {
 .start.dim { background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
 .start-big { font-size: 22px; font-weight: 800; }
 .start-sub { font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums; }
+
+.goal {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border: 1px solid var(--border); background: var(--card);
+  border-radius: 14px; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer;
+}
+.goal:hover { border-color: var(--primary); }
+.goal-val { color: var(--muted); font-weight: 600; }
+.goal-val b { color: var(--primary); font-size: 16px; margin-right: 2px; }
+.goal-sheet { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.goal-big { font-size: 26px; font-weight: 800; }
+.goal-big span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.goal-sheet .sheet-save { align-self: stretch; margin-top: 8px; padding: 13px; border: none; background: var(--primary); color: #fff; border-radius: 11px; font-size: 16px; font-weight: 700; cursor: pointer; }
 
 .sk-hero { height: 92px; border-radius: 18px; }
 .sk-start { height: 90px; border-radius: 18px; }

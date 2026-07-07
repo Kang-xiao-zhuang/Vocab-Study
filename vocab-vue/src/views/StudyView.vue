@@ -58,33 +58,22 @@
         <button v-if="!answered" class="i-know" @click="iKnow">{{ $t('study.iKnow') }}</button>
       </div>
 
-      <!-- prompt (a brand-new word reveals its answer inline as a teaching aid — no extra step) -->
+      <!-- prompt -->
       <div class="prompt">
-        <div v-if="teaching" class="new-badge">🆕 {{ $t('study.newWord') }}</div>
         <template v-if="mode === 'recognize'">
           <div class="p-term">{{ current.term }}</div>
           <div v-if="current.phonetic" class="p-phon">{{ current.phonetic }}</div>
           <button class="speak-btn" @click="speakCurrent" aria-label="Play">🔊</button>
-          <div v-if="teaching" class="teach">
-            <div class="teach-mean">{{ current.meaning }}</div>
-            <div v-if="current.example" class="teach-ex">{{ current.example }}</div>
-          </div>
         </template>
         <template v-else>
           <div class="p-meaning">{{ shortMeaning(current.meaning) }}</div>
-          <div v-if="teaching" class="teach">
-            <div class="teach-term">
-              {{ current.term }}
-              <button class="speak-inline" @click="speakCurrent" aria-label="Play">🔊</button>
-            </div>
-            <div v-if="current.phonetic" class="teach-phon">{{ current.phonetic }}</div>
-            <div v-if="current.example" class="teach-ex">{{ current.example }}</div>
-          </div>
-          <div v-else-if="answered" class="p-answer">
+          <div v-if="answered" class="p-answer">
             {{ current.term }}
             <button class="speak-inline" @click="speakCurrent" aria-label="Play">🔊</button>
           </div>
         </template>
+        <!-- example only after answering, so it never gives the answer away -->
+        <div v-if="answered && current.example" class="ex-reveal">{{ current.example }}</div>
       </div>
 
       <!-- spell mode -->
@@ -146,8 +135,6 @@ export default {
     current() { return this.questions[this.i] || null },
     choices() { return this.mode === 'reverse' ? (this.current.termOptions || []) : (this.current.options || []) },
     correctValue() { return this.mode === 'reverse' ? this.current.term : this.current.meaning },
-    // A brand-new word (first-ever appearance, not a relearn repeat) reveals its answer as a teaching aid.
-    teaching() { return !!(this.current && this.current.fresh && !this.current._relearn && !this.answered) },
     spellClass() {
       if (!this.answered) return ''
       return this.lastCorrect ? 'correct' : 'wrong'
@@ -237,8 +224,8 @@ export default {
     },
     afterShow() {
       if (!this.current) return
-      // Speak in recognize mode, and whenever teaching a new word (its answer is shown anyway).
-      if (this.mode === 'recognize' || this.teaching) this.speakCurrent()
+      // Auto-speak only in recognize mode (other modes would reveal the answer).
+      if (this.mode === 'recognize') this.speakCurrent()
       if (this.mode === 'spell') this.$nextTick(() => { if (this.$refs.spellInput) this.$refs.spellInput.focus() })
     },
     grade(correct) {
@@ -351,14 +338,9 @@ export default {
 
 .study-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 4px; }
 
-/* new-word teaching aid — the answer is revealed inline on the first exposure (no extra step) */
-.new-badge { font-size: 11px; font-weight: 700; color: var(--primary); letter-spacing: .04em; margin-bottom: 2px; }
-.teach { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; max-width: 320px; animation: teach-in .25s ease; }
-.teach-mean { font-size: 18px; font-weight: 600; line-height: 1.45; }
-.teach-term { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.teach-phon { font-family: var(--mono, ui-monospace); font-size: 13px; color: var(--muted); }
-.teach-ex { font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; white-space: pre-line; }
-@keyframes teach-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* example sentence, revealed only after answering */
+.ex-reveal { margin-top: 12px; font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; white-space: pre-line; max-width: 320px; animation: teach-in .2s ease; }
+@keyframes teach-in { from { opacity: 0; } to { opacity: 1; } }
 .study-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; min-height: 26px; }
 .remaining { font-size: 13px; color: var(--muted); }
 .i-know {
