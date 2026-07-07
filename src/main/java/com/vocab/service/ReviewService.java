@@ -59,7 +59,7 @@ public class ReviewService {
      * otherwise the words due today. Each question has the correct meaning plus up to
      * 3 distractor meanings drawn from the user's other words.
      */
-    public List<QuizQuestion> quiz(Long userId, Long wordbookId, boolean wrongOnly, Integer limit) {
+    public List<QuizQuestion> quiz(Long userId, Long wordbookId, boolean wrongOnly, boolean extra, Integer limit) {
         int n = (limit == null || limit <= 0) ? 20 : Math.min(limit, 50);
         List<Word> targets;
         if (wrongOnly) {
@@ -68,7 +68,8 @@ public class ReviewService {
                     .orderByAsc(Word::getDueDate).orderByAsc(Word::getId).last("LIMIT " + n);
             targets = wordMapper.selectList(q);
         } else {
-            targets = withDailyLimits(userId, wordbookId, n);
+            // extra = "one more set" beyond today's target: serve another batch, caps ignored.
+            targets = withDailyLimits(userId, wordbookId, n, extra);
         }
         if (targets.isEmpty()) return Collections.emptyList();
 
@@ -108,16 +109,20 @@ public class ReviewService {
         return q;
     }
 
-    /** Due words, respecting the user's daily new/review caps minus what was already done today. */
-    private List<Word> withDailyLimits(Long userId, Long wordbookId, int sessionCap) {
+    /**
+     * Due words, respecting the user's daily new/review caps minus what was already done today.
+     * When {@code ignoreCaps} is true ("再来一组"), the caps are bypassed and a fresh batch of
+     * up to {@code sessionCap} due/new words is served regardless of today's counts.
+     */
+    private List<Word> withDailyLimits(Long userId, Long wordbookId, int sessionCap, boolean ignoreCaps) {
         User u = userMapper.selectById(userId);
         int newLimit = u == null || u.getDailyNewLimit() == null ? 20 : u.getDailyNewLimit();
         int revLimit = u == null || u.getDailyReviewLimit() == null ? 200 : u.getDailyReviewLimit();
         ReviewLog today = statsService.todayLog(userId);
         int doneNew = today == null ? 0 : today.getNewCount();
         int doneRev = today == null ? 0 : (today.getReviewed() - today.getNewCount());
-        int allowNew = Math.max(0, newLimit - doneNew);
-        int allowRev = Math.max(0, revLimit - doneRev);
+        int allowNew = ignoreCaps ? sessionCap : Math.max(0, newLimit - doneNew);
+        int allowRev = ignoreCaps ? sessionCap : Math.max(0, revLimit - doneRev);
 
         List<Word> targets = new ArrayList<>();
         LocalDate today0 = LocalDate.now();

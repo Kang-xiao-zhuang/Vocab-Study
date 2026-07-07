@@ -172,7 +172,7 @@ export default {
 .sec { margin-top: 12px; }
 .sec-label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; margin-bottom: 6px; }
 .meaning { font-size: 16px; line-height: 1.6; white-space: pre-line; }
-.example { font-size: 14px; color: var(--muted); font-style: italic; line-height: 1.5; }
+.example { font-size: 14px; color: var(--muted); font-style: italic; line-height: 1.5; white-space: pre-line; }
 .endef { font-size: 14px; color: var(--muted); line-height: 1.5; }
 .forms { display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; }
 .form b { color: var(--muted); font-weight: 600; margin-right: 4px; }

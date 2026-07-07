@@ -54,6 +54,7 @@ export default {
 
   // ---- dictionary (ECDICT) ----
   lookup(term) { return http.get('/dict/lookup', { params: { term } }).then(r => r.data) },
+  example(term) { return http.get('/dict/example', { params: { term } }).then(r => r.data) },
   createPreset(req) { return http.post('/wordbooks/preset', req).then(r => r.data) },
 
   // ---- roots (词根家族) ----
@@ -74,6 +75,7 @@ export default {
   createWords(wordbookId, words) { return http.post('/words/batch', { wordbookId, words }).then(r => r.data) },
   updateWord(id, word) { return http.put(`/words/${id}`, word).then(r => r.data) },
   deleteWord(id) { return http.delete(`/words/${id}`) },
+  backfillExamples(wordbookId, afterId, limit) { return http.post('/words/backfill-examples', null, { params: { wordbookId, afterId, limit } }).then(r => r.data) },
 
   // ---- review (SRS) ----
   due(wordbookId, limit) { return http.get('/review/due', { params: { wordbookId, limit } }).then(r => r.data) },

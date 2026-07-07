@@ -3,6 +3,9 @@
     <div class="more-subhead">
       <button class="page-back" @click="$router.push('/books')" :aria-label="$t('common.back')">‹</button>
       <h2 class="view-title">{{ bookName || $t('word.title') }}</h2>
+      <button class="fill-btn" :disabled="backfilling" @click="backfillExamples">
+        {{ backfilling ? $t('word.backfilling', { n: backfillCount }) : '🪄 ' + $t('word.backfill') }}
+      </button>
       <button class="add-btn" @click="openAdd" :aria-label="$t('word.add')">＋</button>
     </div>
 
@@ -81,7 +84,7 @@ export default {
     return { store: useWordsStore(), books: useWordbooksStore() }
   },
   data() {
-    return { showSheet: false, editingId: null, looking: false, form: blank(), limit: 80, loading: true }
+    return { showSheet: false, editingId: null, looking: false, form: blank(), limit: 80, loading: true, backfilling: false, backfillCount: 0 }
   },
   computed: {
     bookId() { return Number(this.$route.params.id) },
@@ -98,17 +101,44 @@ export default {
       if (!term || this.looking) return
       this.looking = true
       try {
-        const d = await api.lookup(term)
+        const [d, ex] = await Promise.all([
+          api.lookup(term).catch(() => null),
+          api.example(term).catch(() => ({}))
+        ])
         if (d && d.word) {
           if (d.phonetic) this.form.phonetic = d.phonetic
           if (d.translation) this.form.meaning = d.translation.replace(/\r?\n/g, '; ')
-        } else {
+        } else if (!(ex && ex.example)) {
           toast.info(t('word.lookupNotFound'))
+        }
+        if (ex && ex.example && !this.form.example.trim()) this.form.example = ex.example
+      } finally {
+        this.looking = false
+      }
+    },
+    async backfillExamples() {
+      if (this.backfilling) return
+      this.backfilling = true
+      this.backfillCount = 0
+      let afterId = 0
+      try {
+        // Loop cursor-paged batches until the server reports it reached the end.
+        for (;;) {
+          const r = await api.backfillExamples(this.bookId, afterId, 15)
+          this.backfillCount += r.filled
+          afterId = r.lastId
+          if (r.done) break
+        }
+        if (this.backfillCount > 0) {
+          await this.store.load(this.bookId)
+          toast.success(t('word.backfillDone', { n: this.backfillCount }))
+        } else {
+          toast.info(t('word.backfillNone'))
         }
       } catch (e) {
         // interceptor showed the error
       } finally {
-        this.looking = false
+        this.backfilling = false
       }
     },
     openAdd() {
@@ -160,6 +190,12 @@ export default {
   display: flex; align-items: center; justify-content: center;
 }
 .add-btn:hover { background: var(--primary-dark); }
+.fill-btn {
+  flex-shrink: 0; padding: 6px 11px; border: 1px solid var(--border); background: var(--input);
+  color: var(--muted); border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.fill-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.fill-btn:disabled { opacity: .7; cursor: default; }
 
 .word-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .word-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; }

@@ -35,8 +35,9 @@ public class ReviewController {
     @GetMapping("/quiz")
     public List<QuizQuestion> quiz(@RequestParam(required = false) Long wordbookId,
                                    @RequestParam(required = false, defaultValue = "false") boolean wrong,
+                                   @RequestParam(required = false, defaultValue = "false") boolean extra,
                                    @RequestParam(required = false) Integer limit) {
-        return service.quiz(SecurityUtil.currentUserId(), wordbookId, wrong, limit);
+        return service.quiz(SecurityUtil.currentUserId(), wordbookId, wrong, extra, limit);
     }
 
     /** Grade a review: grade = again | hard | good | easy. */

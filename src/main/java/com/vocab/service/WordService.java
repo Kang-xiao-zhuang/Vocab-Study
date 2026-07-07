@@ -9,7 +9,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class WordService {
@@ -18,10 +20,47 @@ public class WordService {
 
     private final WordMapper wordMapper;
     private final WordbookService wordbookService;
+    private final DictService dictService;
 
-    public WordService(WordMapper wordMapper, WordbookService wordbookService) {
+    public WordService(WordMapper wordMapper, WordbookService wordbookService, DictService dictService) {
         this.wordMapper = wordMapper;
         this.wordbookService = wordbookService;
+        this.dictService = dictService;
+    }
+
+    /**
+     * Fill missing example sentences for a wordbook, one cursor-paged batch at a time.
+     * Words are scanned in id order starting after {@code afterId}; each is advanced past
+     * whether or not an example was found, so words with no available example are never retried.
+     * The caller loops (passing back {@code lastId}) until {@code done} is true.
+     */
+    public Map<String, Object> backfillExamples(Long wordbookId, Long afterId, int limit, Long userId) {
+        wordbookService.requireOwned(wordbookId, userId);
+        int cap = Math.max(1, Math.min(limit <= 0 ? 15 : limit, 40));
+        long cursor = afterId == null ? 0 : afterId;
+        List<Word> batch = wordMapper.selectList(new LambdaQueryWrapper<Word>()
+                .eq(Word::getWordbookId, wordbookId)
+                .gt(Word::getId, cursor)
+                .and(w -> w.isNull(Word::getExample).or().eq(Word::getExample, ""))
+                .orderByAsc(Word::getId)
+                .last("LIMIT " + cap));
+        int filled = 0;
+        long lastId = cursor;
+        for (Word w : batch) {
+            lastId = w.getId();
+            String ex = dictService.fetchExample(w.getTerm());
+            if (ex != null && !ex.isEmpty()) {
+                w.setExample(ex);
+                wordMapper.updateById(w);
+                filled++;
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("filled", filled);
+        out.put("scanned", batch.size());
+        out.put("lastId", lastId);
+        out.put("done", batch.size() < cap);
+        return out;
     }
 
     /** All words in a book (owned by the user), newest first. */

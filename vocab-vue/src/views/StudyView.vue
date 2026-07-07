@@ -2,7 +2,7 @@
   <div class="study-page">
     <div class="view-head">
       <h2 class="view-title">{{ $t('study.title') }}</h2>
-      <select v-model="scope" class="scope" @change="reload">
+      <select v-model="scope" class="scope" @change="reload()">
         <option value="">{{ $t('study.allBooks') }}</option>
         <option value="wrong">{{ $t('study.mistakes') }}</option>
         <option v-for="b in books.books" :key="b.id" :value="String(b.id)">{{ b.name }}</option>
@@ -40,12 +40,15 @@
         </div>
         <div class="result-title">{{ $t('study.done') }}</div>
         <div class="result-line">{{ $t('study.score', { right: right, total: sessionTotal }) }}</div>
-        <button class="btn-primary" @click="reload">{{ $t('study.again2') }}</button>
+        <button v-if="scope === 'wrong'" class="btn-primary" @click="reload()">{{ $t('study.again2') }}</button>
+        <button v-else-if="!exhausted" class="btn-primary" @click="studyMore">{{ $t('study.more') }}</button>
+        <button class="btn-ghost" @click="$router.push('/today')">{{ $t('common.done') }}</button>
       </template>
       <template v-else>
         <div class="done-emoji">🎉</div>
-        <p>{{ scope === 'wrong' ? $t('study.noMistakes') : $t('study.noDue') }}</p>
-        <button class="btn-primary" @click="reload">{{ $t('study.title') }}</button>
+        <p>{{ scope === 'wrong' ? $t('study.noMistakes') : (exhausted ? $t('study.noMore') : $t('study.noDue')) }}</p>
+        <button v-if="scope !== 'wrong' && !exhausted" class="btn-primary" @click="studyMore">{{ $t('study.more') }}</button>
+        <button class="btn-ghost" @click="$router.push('/today')">{{ $t('common.done') }}</button>
       </template>
     </div>
 
@@ -130,7 +133,7 @@ export default {
     return {
       scope: this.$route.query.book ? String(this.$route.query.book) : '',
       mode: localStorage.getItem('vocab-quiz-mode') || 'recognize',
-      questions: [], sessionTotal: 0, i: 0, chosen: null, answered: false, typed: '',
+      questions: [], sessionTotal: 0, i: 0, chosen: null, answered: false, typed: '', exhausted: false,
       loading: true, finished: false, right: 0, lastCorrect: false, nextDays: null,
       displayPct: 0, ringC: 2 * Math.PI * 52
     }
@@ -199,16 +202,18 @@ export default {
       if (opt === this.chosen) return 'wrong'
       return 'dim'
     },
-    async reload() {
+    async reload(extra = false) {
       this.loading = true
       this.finished = false
       this.i = 0
       this.right = 0
+      if (!extra) this.exhausted = false
       this.resetCard()
       try {
         const params = {}
         if (this.scope === 'wrong') params.wrong = true
         else if (this.scope) params.wordbookId = Number(this.scope)
+        if (extra) params.extra = true
         this.questions = await api.quiz(params)
         this.sessionTotal = this.questions.length
         this.afterShow()
@@ -217,6 +222,11 @@ export default {
       } finally {
         this.loading = false
       }
+    },
+    // "One more set" — study another batch beyond today's target (ignores the daily cap).
+    async studyMore() {
+      await this.reload(true)
+      if (!this.questions.length) this.exhausted = true
     },
     resetCard() {
       this.chosen = null
@@ -311,6 +321,8 @@ export default {
 .done-emoji { font-size: 44px; margin-bottom: 8px; }
 .done-box p { margin-bottom: 12px; }
 .done-box .btn-primary { margin-top: 16px; }
+.btn-ghost { margin-top: 10px; padding: 11px 18px; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 11px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
 
 .result-ring { position: relative; width: 168px; height: 168px; margin: 10px auto 4px; animation: ring-pop .4s cubic-bezier(.34,1.56,.64,1); }
 .result-ring svg { width: 100%; height: 100%; display: block; }
@@ -345,7 +357,7 @@ export default {
 .teach-mean { font-size: 18px; font-weight: 600; line-height: 1.45; }
 .teach-term { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .teach-phon { font-family: var(--mono, ui-monospace); font-size: 13px; color: var(--muted); }
-.teach-ex { font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; }
+.teach-ex { font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; white-space: pre-line; }
 @keyframes teach-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .study-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; min-height: 26px; }
 .remaining { font-size: 13px; color: var(--muted); }

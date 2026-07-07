@@ -22,4 +22,10 @@ public class DictController {
     public DictEntry lookup(@RequestParam String term) {
         return service.lookup(term);
     }
+
+    /** One bilingual example sentence (fetched from Youdao). `{ example: null }` if none. */
+    @GetMapping("/example")
+    public java.util.Map<String, String> example(@RequestParam String term) {
+        return java.util.Collections.singletonMap("example", service.fetchExample(term));
+    }
 }

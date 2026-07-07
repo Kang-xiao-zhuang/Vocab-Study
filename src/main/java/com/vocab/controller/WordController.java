@@ -50,6 +50,14 @@ public class WordController {
         return java.util.Collections.singletonMap("added", added);
     }
 
+    /** Fill missing example sentences for a book, one cursor-paged batch per call. */
+    @PostMapping("/backfill-examples")
+    public java.util.Map<String, Object> backfillExamples(@RequestParam Long wordbookId,
+                                                          @RequestParam(required = false) Long afterId,
+                                                          @RequestParam(required = false, defaultValue = "15") int limit) {
+        return service.backfillExamples(wordbookId, afterId, limit, SecurityUtil.currentUserId());
+    }
+
     @PutMapping("/{id}")
     public Word update(@PathVariable Long id, @RequestBody Word body) {
         return service.update(id, body, SecurityUtil.currentUserId());
