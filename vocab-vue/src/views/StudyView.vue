@@ -241,8 +241,10 @@ export default {
         // Wrong → drop the word back at the tail so it's practiced again this session.
         this.questions.push({ ...this.current, _relearn: true })
       } else {
+        // Linger longer when there's an example to read before auto-advancing.
         const at = this.i
-        setTimeout(() => { if (this.i === at && this.answered) this.next() }, 500)
+        const delay = this.current.example ? 1200 : 800
+        setTimeout(() => { if (this.i === at && this.answered) this.next() }, delay)
       }
     },
     choose(opt) {
